@@ -1,0 +1,257 @@
+{
+ "runId": "20261129T141723Z",
+ "url": "https://bstackdemo.com/",
+ "pr": null,
+ "flow": "Likes and dislike (favourites heart) flow: like, un-like, Favourites view, persistence across reload and re-login",
+ "timings": {
+  "planner": "~1m",
+  "web-tester": "340s",
+  "security-tester": "201s",
+  "whitebox-tester": "skipped (no PR)",
+  "automation-engineer": "15s"
+ },
+ "plan": {
+  "cases": [
+   {
+    "id": "TC-01",
+    "title": "Anonymous user clicks heart",
+    "priority": "P0",
+    "type": "functional",
+    "preconditions": "Not signed in",
+    "steps": [
+     "Open home page",
+     "Click heart on a product"
+    ],
+    "expected": "Redirect to login or toggle (record behaviour)"
+   },
+   {
+    "id": "TC-02",
+    "title": "Signed-in like",
+    "priority": "P0",
+    "type": "functional",
+    "preconditions": "Signed in as demouser",
+    "steps": [
+     "Click heart on a product"
+    ],
+    "expected": "Heart becomes filled"
+   },
+   {
+    "id": "TC-03",
+    "title": "Un-like",
+    "priority": "P0",
+    "type": "functional",
+    "preconditions": "One product liked",
+    "steps": [
+     "Click filled heart again",
+     "Open Favourites"
+    ],
+    "expected": "Heart unfilled, removed from favourites"
+   },
+   {
+    "id": "TC-04",
+    "title": "Favourites view lists only liked",
+    "priority": "P0",
+    "type": "functional",
+    "preconditions": "Signed in",
+    "steps": [
+     "Like 2-3 products",
+     "Open Favourites"
+    ],
+    "expected": "Only liked products listed, count correct"
+   },
+   {
+    "id": "TC-05",
+    "title": "Like persists after reload",
+    "priority": "P1",
+    "type": "functional",
+    "preconditions": "Product liked",
+    "steps": [
+     "Reload page"
+    ],
+    "expected": "Like persists"
+   },
+   {
+    "id": "TC-06",
+    "title": "Like persists across sign-out/sign-in",
+    "priority": "P1",
+    "type": "functional",
+    "preconditions": "Product liked",
+    "steps": [
+     "Log out",
+     "Log in again"
+    ],
+    "expected": "Like persists for the user"
+   },
+   {
+    "id": "TC-07",
+    "title": "Un-like last favourite in Favourites view; rapid clicks",
+    "priority": "P1",
+    "type": "negative",
+    "preconditions": "One favourite",
+    "steps": [
+     "Open Favourites",
+     "Un-like the product",
+     "Rapidly double/triple-click a heart"
+    ],
+    "expected": "Empty state without error; consistent final state"
+   },
+   {
+    "id": "TC-08",
+    "title": "Heart with filters, sort, add-to-cart",
+    "priority": "P2",
+    "type": "ui",
+    "preconditions": "Product liked",
+    "steps": [
+     "Apply vendor filter",
+     "Sort",
+     "Add to cart"
+    ],
+    "expected": "Liked state stays consistent; no console errors"
+   }
+  ],
+  "securityFocus": [
+   "Favourites API auth (anonymous read/write)",
+   "IDOR across users",
+   "Where favourite and session state is stored; client tampering",
+   "Validation of product ids",
+   "XSS/injection probes",
+   "Security headers and CSRF on state-changing requests"
+  ]
+ },
+ "web": [
+  {
+   "id": "TC-01",
+   "title": "Anonymous clicks heart",
+   "status": "PASS",
+   "actual": "Redirected to /signin; heart does not toggle",
+   "defect": null
+  },
+  {
+   "id": "TC-02",
+   "title": "Signed-in like",
+   "status": "PASS",
+   "actual": "Button gets class 'clicked' and filled heart path",
+   "defect": null
+  },
+  {
+   "id": "TC-03",
+   "title": "Un-like",
+   "status": "PASS",
+   "actual": "Class removed, outline icon, /favourites shows 0 products",
+   "defect": null
+  },
+  {
+   "id": "TC-04",
+   "title": "Favourites view lists only liked",
+   "status": "PASS",
+   "actual": "3 liked gave '3 Product(s) found.' with exactly iPhone 12, 12 Mini, 12 Pro Max (in-session SPA navigation)",
+   "defect": null
+  },
+  {
+   "id": "TC-05",
+   "title": "Like persists after reload",
+   "status": "FAIL",
+   "actual": "After goto/reload all hearts unfilled; /favourites shows 0 while still logged in",
+   "defect": "Likes made via UI are not persisted across page reload (in-memory only)"
+  },
+  {
+   "id": "TC-06",
+   "title": "Like persists across sign-out/sign-in",
+   "status": "FAIL",
+   "actual": "After logout and login as demouser, product 1 heart unfilled",
+   "defect": "Likes not retained per user after re-login"
+  },
+  {
+   "id": "TC-07",
+   "title": "Un-like last favourite in Favourites view; rapid clicks",
+   "status": "PASS",
+   "actual": "Count 1 to 0, empty list, no error (no dedicated empty-state message); double-click ends unliked, triple-click ends liked; counts consistent",
+   "defect": null
+  },
+  {
+   "id": "TC-08",
+   "title": "Heart with filters, sort, add-to-cart",
+   "status": "FAIL",
+   "actual": "Liked product 1 lost its liked state after the Apple vendor filter. Google filter, sort and add-to-cart worked. Only console error is a 404 /failed-request on every page load.",
+   "defect": "Liked state resets when vendor filter re-renders the list"
+  }
+ ],
+ "webNotes": "Second user fav_user exists and shows 5 seeded favourites; demouser had 0, so likes are not shared across users. Screenshots in runs/20261129T141723Z/shots/web.",
+ "security": {
+  "findings": [
+   {
+    "id": "SEC-01",
+    "title": "Authentication is purely client-side: the session is a plaintext username in sessionStorage, with no token or cookie",
+    "severity": "medium",
+    "evidence": "After login sessionStorage holds username=\"demouser\"; no cookie or token. The heart only checks session.get('username') in JS. An arbitrary stored username is accepted by the UI. GET /api/products?userName=<anything> returns 200 unauthenticated.",
+    "steps": [
+     "Log in at /signin",
+     "Console: sessionStorage.setItem('username','\"anyone\"')",
+     "Reload and click a heart: acts as logged-in",
+     "curl 'https://bstackdemo.com/api/products?userName=victim' returns 200"
+    ],
+    "remediation": "Use a server-side session in an HttpOnly, Secure, SameSite cookie or signed token, validated on every user-specific call."
+   },
+   {
+    "id": "SEC-02",
+    "title": "Missing security response headers",
+    "severity": "low",
+    "evidence": "Only Strict-Transport-Security and X-Powered-By: Next.js. No CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy or Permissions-Policy.",
+    "steps": [
+     "curl -sI https://bstackdemo.com/",
+     "curl -sI https://bstackdemo.com/api/products"
+    ],
+    "remediation": "Add CSP, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy; set poweredByHeader:false."
+   },
+   {
+    "id": "SEC-03",
+    "title": "Technology disclosure and verbose client error logging",
+    "severity": "info",
+    "evidence": "X-Powered-By: Next.js; console AxiosError stack with bundle URLs; 404 on /failed-request each load; /api/signin and /api/checkout answer 422 to every method instead of 405.",
+    "steps": [
+     "Open home page, check console",
+     "curl -X DELETE https://bstackdemo.com/api/checkout"
+    ],
+    "remediation": "Remove the header, strip stack logging in production, restrict methods per route."
+   },
+   {
+    "id": "SEC-04",
+    "title": "Favourites are not persisted or server-backed",
+    "severity": "info",
+    "evidence": "Favourite state lives only in the Redux store (products[].isFav); there is no favourites request, and /favourites loaded directly shows 0. Matches web defects TC-05/06/08.",
+    "steps": [
+     "Log in",
+     "Click a heart",
+     "Load /favourites via full navigation: 0 items"
+    ],
+    "remediation": "If persistence is intended, add an authenticated per-user favourites API with ownership checks and product id validation."
+   }
+  ],
+  "checksPassed": [
+   "No anonymous favourites endpoint: /api/favourites, /api/favorites, /api/likes, /api/user, /api/orders, /api/products/1 all 404",
+   "IDOR not applicable: no user-scoped favourites endpoint; userName param leaks no other user's data",
+   "XSS probes not reflected or executed",
+   "SQLi-style payload on /api/signin gives generic 'Invalid Username'",
+   "No CORS grants for a foreign origin",
+   "HSTS present",
+   "No cookies set, no cookie-based CSRF surface",
+   "/.env and /robots.txt return 404"
+  ],
+  "coverage": [
+   "Route/API discovery via JS bundles and curl",
+   "UI login with demo credentials; storage inspection",
+   "Favourite toggle flow",
+   "sessionStorage username tampering and XSS probe",
+   "userName param tampering",
+   "HTTP method fuzzing on /api/signin and /api/checkout",
+   "CORS/preflight and headers",
+   "Not tested: checkout/order IDOR, price and cart tampering, open redirects, rate limiting. The playwright-cli network command returned no requests, so absence of favourites traffic was inferred from bundle analysis and storage inspection."
+  ]
+ },
+ "automation": {
+  "file": "runs/20261129T141723Z/generated/bstack.spec.ts",
+  "testCount": 8,
+  "notes": "Not executed. TC-05, TC-06 and TC-08 use test.fail() to document known defects. Guessed selectors: Apple filter via getByText, login keyboard entry, Logout text."
+ },
+ "spec": "import { test, expect, Page } from '@playwright/test';\n\nconst BASE = 'https://bstackdemo.com';\n\nasync function login(page: Page) {\n  await page.goto(`${BASE}/signin`);\n  await page.getByText('Select Username').click();\n  await page.keyboard.type('demouser');\n  await page.keyboard.press('Enter');\n  await page.getByText('Select Password').click();\n  await page.keyboard.type('testingisfun99');\n  await page.keyboard.press('Enter');\n  await page.getByRole('button', { name: 'Log In' }).click();\n  await expect(page.getByText('Logout')).toBeVisible();\n}\n\nconst heart = (page: Page, id: number) => page.locator(`[id=\"${id}\"] .shelf-stopper button`);\n\nasync function clickHeart(page: Page, id: number) {\n  const h = heart(page, id);\n  await expect(h).toBeVisible();\n  await h.evaluate((el: HTMLElement) => el.click());\n}\n\ntest.describe('Favourites flow', () => {\n  test('TC-01 anonymous heart click redirects to /signin', async ({ page }) => {\n    await page.goto(BASE);\n    await clickHeart(page, 1);\n    await expect(page).toHaveURL(/\\/signin/);\n  });\n\n  test('TC-02 signed-in like adds class clicked', async ({ page }) => {\n    await login(page);\n    await clickHeart(page, 1);\n    await expect(heart(page, 1)).toHaveClass(/clicked/);\n  });\n\n  test('TC-03 un-like removes clicked and /favourites shows 0', async ({ page }) => {\n    await login(page);\n    await clickHeart(page, 1);\n    await expect(heart(page, 1)).toHaveClass(/clicked/);\n    await clickHeart(page, 1);\n    await expect(heart(page, 1)).not.toHaveClass(/clicked/);\n    await page.locator('a[href=\"/favourites\"]').click();\n    await expect(page.locator('h3')).toHaveText(/0 Product\\(s\\) found\\./);\n  });\n\n  test('TC-04 like 1,2,3 then Favourites shows 3', async ({ page }) => {\n    await login(page);\n    for (const id of [1, 2, 3]) await clickHeart(page, id);\n    await page.locator('a[href=\"/favourites\"]').click();\n    await expect(page.locator('h3')).toHaveText(/3 Product\\(s\\) found\\./);\n    await expect(page.locator('.shelf-item__title')).toHaveCount(3);\n  });\n\n  test('TC-05 like persists after reload', async ({ page }) => {\n    test.fail(true, 'Known defect: likes are lost after page reload');\n    await login(page);\n    await clickHeart(page, 1);\n    await expect(heart(page, 1)).toHaveClass(/clicked/);\n    await page.reload();\n    await expect(heart(page, 1)).toHaveClass(/clicked/);\n  });\n\n  test('TC-06 like persists after logout/login', async ({ page }) => {\n    test.fail(true, 'Known defect: likes are lost after logout/login');\n    await login(page);\n    await clickHeart(page, 1);\n    await expect(heart(page, 1)).toHaveClass(/clicked/);\n    await page.getByText('Logout').click();\n    await login(page);\n    await expect(heart(page, 1)).toHaveClass(/clicked/);\n  });\n\n  test('TC-07 un-like last favourite in Favourites view', async ({ page }) => {\n    const errors: string[] = [];\n    page.on('pageerror', e => errors.push(e.message));\n    await login(page);\n    await clickHeart(page, 1);\n    await page.locator('a[href=\"/favourites\"]').click();\n    await expect(page.locator('h3')).toHaveText(/1 Product\\(s\\) found\\./);\n    await clickHeart(page, 1);\n    await expect(page.locator('h3')).toHaveText(/0 Product\\(s\\) found\\./);\n    expect(errors).toEqual([]);\n  });\n\n  test('TC-08 like survives Apple vendor filter', async ({ page }) => {\n    test.fail(true, 'Known defect: like state lost when vendor filter applied');\n    await login(page);\n    await clickHeart(page, 1);\n    await expect(heart(page, 1)).toHaveClass(/clicked/);\n    // Apple is the first vendor checkbox (guessed ordering; label text click is equivalent)\n    await page.getByText('Apple', { exact: true }).first().click();\n    await expect(heart(page, 1)).toHaveClass(/clicked/);\n  });\n});\n"
+}

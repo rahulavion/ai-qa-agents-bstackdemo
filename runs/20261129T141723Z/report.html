@@ -1,0 +1,115 @@
+<title>Favourites Flow QA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: header with verdict, KPI strip, timeline, tabbed detail */
+:root{--bg:#f6f7f9;--surface:#ffffff;--fg:#14181f;--muted:#5b6574;--line:#dde1e8;--accent:#2b5fd9;
+--pass-bg:#dff3e6;--pass-fg:#14602f;--fail-bg:#fbdcdc;--fail-fg:#9b1c1c;--warn-bg:#fdecc8;--warn-fg:#7a4b00;--info-bg:#e3e8f1;--info-fg:#33415c;--code:#eef0f4;
+--sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--head:"Space Grotesk","Inter",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1218;--surface:#171b23;--fg:#e8ebf0;--muted:#9aa4b2;--line:#2a303b;--accent:#7fa2ff;--pass-bg:#16361f;--pass-fg:#7fdc9c;--fail-bg:#451c1c;--fail-fg:#ff9b9b;--warn-bg:#42310d;--warn-fg:#f2c26b;--info-bg:#232b3a;--info-fg:#b4c0d6;--code:#0d1015;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1218;--surface:#171b23;--fg:#e8ebf0;--muted:#9aa4b2;--line:#2a303b;--accent:#7fa2ff;--pass-bg:#16361f;--pass-fg:#7fdc9c;--fail-bg:#451c1c;--fail-fg:#ff9b9b;--warn-bg:#42310d;--warn-fg:#f2c26b;--info-bg:#232b3a;--info-fg:#b4c0d6;--code:#0d1015;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5}
+.wrap{max-width:1000px;margin:0 auto;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--head);margin:0;text-wrap:balance}
+h1{font-size:1.6rem}
+.sub{color:var(--muted);margin:4px 0 0}
+.head{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.big{font-size:14px;padding:6px 14px}
+.PASS,.ok{background:var(--pass-bg);color:var(--pass-fg)}
+.FAIL,.critical,.high,.bad{background:var(--fail-bg);color:var(--fail-fg)}
+.BLOCKED,.medium{background:var(--warn-bg);color:var(--warn-fg)}
+.low,.info,.skip{background:var(--info-bg);color:var(--info-fg)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.kpi b{display:block;font-family:var(--head);font-size:1.5rem;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.tl{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.tl .st{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:0}
+.tl .par{display:flex;flex-direction:column;gap:6px;flex:1 1 220px}
+.tl .par .st{flex:1}
+.tl .st small{display:block;color:var(--muted)}
+.tl .arrow{align-self:center;color:var(--muted)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font:inherit;font-weight:600;padding:8px 12px;cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{display:flex;flex-direction:column;gap:10px;min-width:0}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;min-width:0}
+summary{cursor:pointer;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+summary .t{flex:1 1 200px;min-width:0;font-weight:600}
+summary .id{font-family:var(--mono);color:var(--muted);font-size:12px}
+.body{padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
+.body p{margin:0}
+.lbl{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+ol,ul{margin:4px 0;padding-left:20px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font:12px/1.5 var(--mono);margin:0}
+code{font-family:var(--mono);font-size:12px;word-break:break-word}
+.copy{align-self:flex-start;background:var(--accent);color:var(--bg);border:0;border-radius:6px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+</style>
+<div class="wrap" id="app"></div>
+<script id="data" type="application/json">{"runId": "20261129T141723Z", "url": "https://bstackdemo.com/", "pr": null, "flow": "Likes and dislike (favourites heart) flow: like, un-like, Favourites view, persistence across reload and re-login", "timings": {"planner": "~1m", "web-tester": "340s", "security-tester": "201s", "whitebox-tester": "skipped (no PR)", "automation-engineer": "15s"}, "plan": {"cases": [{"id": "TC-01", "title": "Anonymous user clicks heart", "priority": "P0", "type": "functional", "preconditions": "Not signed in", "steps": ["Open home page", "Click heart on a product"], "expected": "Redirect to login or toggle (record behaviour)"}, {"id": "TC-02", "title": "Signed-in like", "priority": "P0", "type": "functional", "preconditions": "Signed in as demouser", "steps": ["Click heart on a product"], "expected": "Heart becomes filled"}, {"id": "TC-03", "title": "Un-like", "priority": "P0", "type": "functional", "preconditions": "One product liked", "steps": ["Click filled heart again", "Open Favourites"], "expected": "Heart unfilled, removed from favourites"}, {"id": "TC-04", "title": "Favourites view lists only liked", "priority": "P0", "type": "functional", "preconditions": "Signed in", "steps": ["Like 2-3 products", "Open Favourites"], "expected": "Only liked products listed, count correct"}, {"id": "TC-05", "title": "Like persists after reload", "priority": "P1", "type": "functional", "preconditions": "Product liked", "steps": ["Reload page"], "expected": "Like persists"}, {"id": "TC-06", "title": "Like persists across sign-out/sign-in", "priority": "P1", "type": "functional", "preconditions": "Product liked", "steps": ["Log out", "Log in again"], "expected": "Like persists for the user"}, {"id": "TC-07", "title": "Un-like last favourite in Favourites view; rapid clicks", "priority": "P1", "type": "negative", "preconditions": "One favourite", "steps": ["Open Favourites", "Un-like the product", "Rapidly double/triple-click a heart"], "expected": "Empty state without error; consistent final state"}, {"id": "TC-08", "title": "Heart with filters, sort, add-to-cart", "priority": "P2", "type": "ui", "preconditions": "Product liked", "steps": ["Apply vendor filter", "Sort", "Add to cart"], "expected": "Liked state stays consistent; no console errors"}], "securityFocus": ["Favourites API auth (anonymous read/write)", "IDOR across users", "Where favourite and session state is stored; client tampering", "Validation of product ids", "XSS/injection probes", "Security headers and CSRF on state-changing requests"]}, "web": [{"id": "TC-01", "title": "Anonymous clicks heart", "status": "PASS", "actual": "Redirected to /signin; heart does not toggle", "defect": null}, {"id": "TC-02", "title": "Signed-in like", "status": "PASS", "actual": "Button gets class 'clicked' and filled heart path", "defect": null}, {"id": "TC-03", "title": "Un-like", "status": "PASS", "actual": "Class removed, outline icon, /favourites shows 0 products", "defect": null}, {"id": "TC-04", "title": "Favourites view lists only liked", "status": "PASS", "actual": "3 liked gave '3 Product(s) found.' with exactly iPhone 12, 12 Mini, 12 Pro Max (in-session SPA navigation)", "defect": null}, {"id": "TC-05", "title": "Like persists after reload", "status": "FAIL", "actual": "After goto/reload all hearts unfilled; /favourites shows 0 while still logged in", "defect": "Likes made via UI are not persisted across page reload (in-memory only)"}, {"id": "TC-06", "title": "Like persists across sign-out/sign-in", "status": "FAIL", "actual": "After logout and login as demouser, product 1 heart unfilled", "defect": "Likes not retained per user after re-login"}, {"id": "TC-07", "title": "Un-like last favourite in Favourites view; rapid clicks", "status": "PASS", "actual": "Count 1 to 0, empty list, no error (no dedicated empty-state message); double-click ends unliked, triple-click ends liked; counts consistent", "defect": null}, {"id": "TC-08", "title": "Heart with filters, sort, add-to-cart", "status": "FAIL", "actual": "Liked product 1 lost its liked state after the Apple vendor filter. Google filter, sort and add-to-cart worked. Only console error is a 404 /failed-request on every page load.", "defect": "Liked state resets when vendor filter re-renders the list"}], "webNotes": "Second user fav_user exists and shows 5 seeded favourites; demouser had 0, so likes are not shared across users. Screenshots in runs/20261129T141723Z/shots/web.", "security": {"findings": [{"id": "SEC-01", "title": "Authentication is purely client-side: the session is a plaintext username in sessionStorage, with no token or cookie", "severity": "medium", "evidence": "After login sessionStorage holds username=\"demouser\"; no cookie or token. The heart only checks session.get('username') in JS. An arbitrary stored username is accepted by the UI. GET /api/products?userName=<anything> returns 200 unauthenticated.", "steps": ["Log in at /signin", "Console: sessionStorage.setItem('username','\"anyone\"')", "Reload and click a heart: acts as logged-in", "curl 'https://bstackdemo.com/api/products?userName=victim' returns 200"], "remediation": "Use a server-side session in an HttpOnly, Secure, SameSite cookie or signed token, validated on every user-specific call."}, {"id": "SEC-02", "title": "Missing security response headers", "severity": "low", "evidence": "Only Strict-Transport-Security and X-Powered-By: Next.js. No CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy or Permissions-Policy.", "steps": ["curl -sI https://bstackdemo.com/", "curl -sI https://bstackdemo.com/api/products"], "remediation": "Add CSP, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy; set poweredByHeader:false."}, {"id": "SEC-03", "title": "Technology disclosure and verbose client error logging", "severity": "info", "evidence": "X-Powered-By: Next.js; console AxiosError stack with bundle URLs; 404 on /failed-request each load; /api/signin and /api/checkout answer 422 to every method instead of 405.", "steps": ["Open home page, check console", "curl -X DELETE https://bstackdemo.com/api/checkout"], "remediation": "Remove the header, strip stack logging in production, restrict methods per route."}, {"id": "SEC-04", "title": "Favourites are not persisted or server-backed", "severity": "info", "evidence": "Favourite state lives only in the Redux store (products[].isFav); there is no favourites request, and /favourites loaded directly shows 0. Matches web defects TC-05/06/08.", "steps": ["Log in", "Click a heart", "Load /favourites via full navigation: 0 items"], "remediation": "If persistence is intended, add an authenticated per-user favourites API with ownership checks and product id validation."}], "checksPassed": ["No anonymous favourites endpoint: /api/favourites, /api/favorites, /api/likes, /api/user, /api/orders, /api/products/1 all 404", "IDOR not applicable: no user-scoped favourites endpoint; userName param leaks no other user's data", "XSS probes not reflected or executed", "SQLi-style payload on /api/signin gives generic 'Invalid Username'", "No CORS grants for a foreign origin", "HSTS present", "No cookies set, no cookie-based CSRF surface", "/.env and /robots.txt return 404"], "coverage": ["Route/API discovery via JS bundles and curl", "UI login with demo credentials; storage inspection", "Favourite toggle flow", "sessionStorage username tampering and XSS probe", "userName param tampering", "HTTP method fuzzing on /api/signin and /api/checkout", "CORS/preflight and headers", "Not tested: checkout/order IDOR, price and cart tampering, open redirects, rate limiting. The playwright-cli network command returned no requests, so absence of favourites traffic was inferred from bundle analysis and storage inspection."]}, "automation": {"file": "runs/20261129T141723Z/generated/bstack.spec.ts", "testCount": 8, "notes": "Not executed. TC-05, TC-06 and TC-08 use test.fail() to document known defects. Guessed selectors: Apple filter via getByText, login keyboard entry, Logout text."}, "spec": "import { test, expect, Page } from '@playwright/test';\n\nconst BASE = 'https://bstackdemo.com';\n\nasync function login(page: Page) {\n  await page.goto(`${BASE}/signin`);\n  await page.getByText('Select Username').click();\n  await page.keyboard.type('demouser');\n  await page.keyboard.press('Enter');\n  await page.getByText('Select Password').click();\n  await page.keyboard.type('testingisfun99');\n  await page.keyboard.press('Enter');\n  await page.getByRole('button', { name: 'Log In' }).click();\n  await expect(page.getByText('Logout')).toBeVisible();\n}\n\nconst heart = (page: Page, id: number) => page.locator(`[id=\"${id}\"] .shelf-stopper button`);\n\nasync function clickHeart(page: Page, id: number) {\n  const h = heart(page, id);\n  await expect(h).toBeVisible();\n  await h.evaluate((el: HTMLElement) => el.click());\n}\n\ntest.describe('Favourites flow', () => {\n  test('TC-01 anonymous heart click redirects to /signin', async ({ page }) => {\n    await page.goto(BASE);\n    await clickHeart(page, 1);\n    await expect(page).toHaveURL(/\\/signin/);\n  });\n\n  test('TC-02 signed-in like adds class clicked', async ({ page }) => {\n    await login(page);\n    await clickHeart(page, 1);\n    await expect(heart(page, 1)).toHaveClass(/clicked/);\n  });\n\n  test('TC-03 un-like removes clicked and /favourites shows 0', async ({ page }) => {\n    await login(page);\n    await clickHeart(page, 1);\n    await expect(heart(page, 1)).toHaveClass(/clicked/);\n    await clickHeart(page, 1);\n    await expect(heart(page, 1)).not.toHaveClass(/clicked/);\n    await page.locator('a[href=\"/favourites\"]').click();\n    await expect(page.locator('h3')).toHaveText(/0 Product\\(s\\) found\\./);\n  });\n\n  test('TC-04 like 1,2,3 then Favourites shows 3', async ({ page }) => {\n    await login(page);\n    for (const id of [1, 2, 3]) await clickHeart(page, id);\n    await page.locator('a[href=\"/favourites\"]').click();\n    await expect(page.locator('h3')).toHaveText(/3 Product\\(s\\) found\\./);\n    await expect(page.locator('.shelf-item__title')).toHaveCount(3);\n  });\n\n  test('TC-05 like persists after reload', async ({ page }) => {\n    test.fail(true, 'Known defect: likes are lost after page reload');\n    await login(page);\n    await clickHeart(page, 1);\n    await expect(heart(page, 1)).toHaveClass(/clicked/);\n    await page.reload();\n    await expect(heart(page, 1)).toHaveClass(/clicked/);\n  });\n\n  test('TC-06 like persists after logout/login', async ({ page }) => {\n    test.fail(true, 'Known defect: likes are lost after logout/login');\n    await login(page);\n    await clickHeart(page, 1);\n    await expect(heart(page, 1)).toHaveClass(/clicked/);\n    await page.getByText('Logout').click();\n    await login(page);\n    await expect(heart(page, 1)).toHaveClass(/clicked/);\n  });\n\n  test('TC-07 un-like last favourite in Favourites view', async ({ page }) => {\n    const errors: string[] = [];\n    page.on('pageerror', e => errors.push(e.message));\n    await login(page);\n    await clickHeart(page, 1);\n    await page.locator('a[href=\"/favourites\"]').click();\n    await expect(page.locator('h3')).toHaveText(/1 Product\\(s\\) found\\./);\n    await clickHeart(page, 1);\n    await expect(page.locator('h3')).toHaveText(/0 Product\\(s\\) found\\./);\n    expect(errors).toEqual([]);\n  });\n\n  test('TC-08 like survives Apple vendor filter', async ({ page }) => {\n    test.fail(true, 'Known defect: like state lost when vendor filter applied');\n    await login(page);\n    await clickHeart(page, 1);\n    await expect(heart(page, 1)).toHaveClass(/clicked/);\n    // Apple is the first vendor checkbox (guessed ordering; label text click is equivalent)\n    await page.getByText('Apple', { exact: true }).first().click();\n    await expect(heart(page, 1)).toHaveClass(/clicked/);\n  });\n});\n"}</script>
+<script>
+var D=JSON.parse(document.getElementById('data').textContent);
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var web=D.web,sec=D.security.findings;
+var order={critical:0,high:1,medium:2,low:3,info:4};
+sec=sec.slice().sort(function(a,b){return order[a.severity]-order[b.severity]});
+var pass=web.filter(function(r){return r.status==='PASS'}).length,fail=web.filter(function(r){return r.status==='FAIL'}).length,blocked=web.length-pass-fail;
+var cnt={};sec.forEach(function(f){cnt[f.severity]=(cnt[f.severity]||0)+1});
+var hi=(cnt.critical||0)+(cnt.high||0);
+var verdict=(fail||hi)?'FAIL':(blocked||cnt.medium)?'BLOCKED':'PASS';
+var vlabel=verdict==='FAIL'?'Failing':verdict==='BLOCKED'?'Needs attention':'Passing';
+var vcls=verdict==='BLOCKED'?'medium':verdict;
+function pill(c,t){return '<span class="pill '+c+'">'+esc(t)+'</span>'}
+var h='';
+h+='<div class="head"><div><h1>Favourites flow QA</h1><p class="sub">'+esc(D.url.replace(/^https?:\/\//,'').replace(/\/$/,''))+' &middot; run '+esc(D.runId)+' (UTC) &middot; '+D.plan.cases.length+' cases, '+D.plan.securityFocus.length+' security focus areas, no PR</p></div>'+pill(vcls+' big',vlabel+' '+pass+'/'+web.length)+'</div>';
+h+='<div class="kpis">'
++'<div class="kpi"><b>'+web.length+'</b><span>Cases</span></div>'
++'<div class="kpi"><b>'+fail+'</b><span>Failed</span></div>'
++'<div class="kpi"><b>'+sec.length+'</b><span>Security findings</span><div class="row" style="margin-top:4px">'+['critical','high','medium','low','info'].filter(function(k){return cnt[k]}).map(function(k){return pill(k,cnt[k]+' '+k)}).join('')+'</div></div>'
++'<div class="kpi"><b>n/a</b><span>PR risk (no PR)</span></div>'
++'<div class="kpi"><b>'+D.automation.testCount+'</b><span>Automated tests</span></div>'
++'<div class="kpi"><b>~10m</b><span>Wall-clock</span></div></div>';
+var T=D.timings;
+h+='<div><h3 style="margin-bottom:8px;font-size:1rem">Orchestration</h3><div class="tl">'
++'<div class="st"><b>Planner</b><small>8 cases, 6 focus areas</small></div><span class="arrow">&rarr;</span>'
++'<div class="par"><div class="st"><b>web-tester</b> '+pill(fail?'FAIL':'PASS',pass+'/'+web.length)+'<small>'+esc(T['web-tester'])+'</small></div>'
++'<div class="st"><b>security-tester</b> '+pill(hi?'high':cnt.medium?'medium':'ok',sec.length+' findings')+'<small>'+esc(T['security-tester'])+'</small></div>'
++'<div class="st"><b>whitebox-tester</b> '+pill('skip','skipped')+'<small>no PR supplied</small></div></div><span class="arrow">&rarr;</span>'
++'<div class="st"><b>automation-engineer</b> '+pill('ok',D.automation.testCount+' tests')+'<small>'+esc(T['automation-engineer'])+'</small></div></div></div>';
+h+='<div class="tabs" role="tablist" id="tabs"></div><div id="panels"></div>';
+$('#app').innerHTML=h;
+
+var byId={};D.plan.cases.forEach(function(c){byId[c.id]=c});
+function list(a,tag){return '<'+tag+'>'+a.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</'+tag+'>'}
+var P={};
+P['Test cases']=web.map(function(r){var c=byId[r.id]||{};
+return '<details><summary>'+pill(r.status,r.status)+'<span class="id">'+esc(r.id)+'</span><span class="t">'+esc(r.title)+'</span>'+(c.priority?pill('info',c.priority+' '+c.type):'')+'</summary><div class="body">'
++'<div><div class="lbl">Steps</div>'+list(c.steps||[],'ol')+'</div>'
++'<div><div class="lbl">Expected</div><p>'+esc(c.expected)+'</p></div>'
++'<div><div class="lbl">Actual</div><p>'+esc(r.actual)+'</p></div>'
++(r.defect?'<div><div class="lbl">Defect</div><p>'+esc(r.defect)+'</p></div>':'')+'</div></details>'}).join('')
++'<p class="sub">'+esc(D.webNotes)+'</p>';
+P['Security']=sec.map(function(f){
+return '<details><summary>'+pill(f.severity,f.severity)+'<span class="id">'+esc(f.id)+'</span><span class="t">'+esc(f.title)+'</span></summary><div class="body">'
++'<div><div class="lbl">Evidence</div><p>'+esc(f.evidence)+'</p></div>'
++'<div><div class="lbl">Repro</div>'+list(f.steps,'ol')+'</div>'
++'<div><div class="lbl">Remediation</div><p>'+esc(f.remediation)+'</p></div></div></details>'}).join('')
++'<div class="card"><h3 style="font-size:1rem">Checks passed</h3>'+list(D.security.checksPassed,'ul')+'</div>'
++'<div class="card"><h3 style="font-size:1rem">Coverage</h3>'+list(D.security.coverage,'ul')+'</div>';
+P['Automation script']='<p class="sub">'+esc(D.automation.file)+' &middot; '+esc(D.automation.notes)+'</p><button class="copy" id="cp">Copy script</button><pre id="spec">'+esc(D.spec)+'</pre>';
+P['Plan']='<div class="card"><h3 style="font-size:1rem">Security focus</h3>'+list(D.plan.securityFocus,'ul')+'</div>'+D.plan.cases.map(function(c){
+return '<details><summary><span class="id">'+esc(c.id)+'</span><span class="t">'+esc(c.title)+'</span>'+pill('info',c.priority+' '+c.type)+'</summary><div class="body"><p><span class="lbl">Preconditions</span><br>'+esc(c.preconditions)+'</p>'+list(c.steps,'ol')+'<p><span class="lbl">Expected</span><br>'+esc(c.expected)+'</p></div></details>'}).join('');
+var names=Object.keys(P),tb=$('#tabs'),pn=$('#panels');
+names.forEach(function(n,i){var b=document.createElement('button');b.textContent=n;b.setAttribute('role','tab');b.onclick=function(){show(i)};tb.appendChild(b);
+var d=document.createElement('div');d.className='panel';d.innerHTML=P[n];pn.appendChild(d)});
+function show(i){[].forEach.call(tb.children,function(b,j){b.setAttribute('aria-selected',j===i)});[].forEach.call(pn.children,function(d,j){d.hidden=j!==i})}
+show(0);
+$('#cp').onclick=function(){var b=this,el=$('#spec');
+function sel(){var r=document.createRange();r.selectNodeContents(el);var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected, press copy'}
+try{navigator.clipboard.writeText(D.spec).then(function(){b.textContent='Copied'},sel)}catch(e){sel()}}
+</script>

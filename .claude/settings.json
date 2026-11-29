@@ -1,0 +1,11 @@
+{
+  "agent": "browserstack-tester",
+  "permissions": {
+    "allow": [
+      "Bash(playwright-cli:*)",
+      "Bash(mkdir:*)",
+      "Bash(ls:*)",
+      "Bash(gh pr diff:*)"
+    ]
+  }
+}

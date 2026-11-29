@@ -1,0 +1,5 @@
+.playwright-cli/
+shots/
+runs/*/shots/
+node_modules/
+.claude/settings.local.json
