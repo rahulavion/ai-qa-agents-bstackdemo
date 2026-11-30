@@ -1,0 +1,177 @@
+{
+ "runId": "20261130T045313Z",
+ "url": "https://bstackdemo.com",
+ "flow": "Login flow",
+ "pr": null,
+ "web": {
+  "passed": 9,
+  "total": 9
+ },
+ "security": [
+  {
+   "id": "SEC-01",
+   "severity": "high",
+   "title": "Authentication is client-side only: forged sessionStorage value grants an authenticated UI session",
+   "evidence": "No Set-Cookie, document.cookie empty, localStorage empty; sessionStorage holds only username and cart state. After sessionStorage.setItem('username','\"qa_forged\"') and opening /orders the page rendered 'qa_forged / Logout' and 'No orders found' with no credential check.",
+   "steps": "1. Log in as demouser and inspect sessionStorage. 2. On a clean session set sessionStorage username to any name. 3. Open /orders; the UI renders as that user.",
+   "remediation": "Issue a server-side session in a Secure, HttpOnly, SameSite cookie and validate it on every protected page and API call."
+  },
+  {
+   "id": "SEC-02",
+   "severity": "medium",
+   "title": "APIs trust the userName query parameter and need no authentication",
+   "evidence": "/api/products?userName= returned 200 and the same list for demouser, locked_user and nobody. /api/orders without auth returned 404 'No orders found'. Cross-user order leakage could not be shown because demouser had no orders.",
+   "steps": "fetch('/api/orders?userName=<other user>') with no session and observe no 401/403.",
+   "remediation": "Bind identity to the server session, ignore client userName, return 401/403."
+  },
+  {
+   "id": "SEC-03",
+   "severity": "low",
+   "title": "No visible rate limiting on /api/signin (limited evidence)",
+   "evidence": "About 9 direct POSTs all returned 422 with no 429 or delay. The request body shape was guessed, so every request, including valid credentials, returned 'Invalid Username'; the real login path was not exercised.",
+   "steps": "Repeat bad credentials against the real login request and watch for throttling.",
+   "remediation": "Add per-IP and per-account throttling, delays or lockout, and CAPTCHA."
+  },
+  {
+   "id": "SEC-04",
+   "severity": "low",
+   "title": "Missing security headers and framework disclosure",
+   "evidence": "/ returned HSTS and x-powered-by: Next.js but no CSP, X-Frame-Options/frame-ancestors, X-Content-Type-Options, Referrer-Policy or Permissions-Policy. Page is frameable.",
+   "steps": "fetch('/').then(r=>[...r.headers])",
+   "remediation": "Add the missing headers and set poweredByHeader:false."
+  },
+  {
+   "id": "SEC-05",
+   "severity": "info",
+   "title": "GET /api/signin is accepted",
+   "evidence": "GET /api/signin returned 422 {\"errorMessage\":\"Invalid Username\"}.",
+   "steps": "fetch('/api/signin')",
+   "remediation": "Return 405 for non-POST."
+  },
+  {
+   "id": "SEC-06",
+   "severity": "info",
+   "title": "Username enumeration inconclusive",
+   "evidence": "Direct API calls all returned the same 'Invalid Username' because the body was wrong. UI messages differ ('Invalid Username' vs 'Invalid Password' vs 'Your account has been locked.'), which is itself an enumeration signal observed by the web tester.",
+   "steps": "Compare UI error text for unknown user, wrong password and locked_user.",
+   "remediation": "Use one generic message for all failures."
+  }
+ ],
+ "checksPassed": [
+  "HTTPS enforced and HSTS present (1 year, includeSubDomains)",
+  "No credentials or tokens in localStorage, sessionStorage or cookies",
+  "No CORS headers on /api/signin or /api/products",
+  "No /.git/HEAD, source map or /openapi.json exposed",
+  "Benign probes (' and <qa-probe-1337>) gave a generic 422, no stack trace",
+  "No sensitive data in /api/orders",
+  "OPTIONS /api/orders advertised no extra verbs"
+ ],
+ "coverage": "Probed A01, A02, A05, A07 via fetch/eval, A03 lightly. NOT covered: XSS in UI inputs, cart/price tampering, open redirect, CSP/DOM sink analysis, logout/session reuse (no server session exists), real login request shape, lockout through the UI, mutating endpoints, order IDOR with real data. Generated script was not executed.",
+ "automation": {
+  "file": "generated/bstack.spec.ts",
+  "tests": 11,
+  "executed": false
+ },
+ "cases": [
+  {
+   "id": "TC-01",
+   "title": "Valid login (demouser)",
+   "priority": "P0",
+   "type": "functional",
+   "preconditions": "Signed out",
+   "steps": "1. Open /signin; 2. Select demouser; 3. Select password testingisfun99; 4. Click Log In",
+   "expected": "User lands on products page, username and Logout shown",
+   "actual": "URL /?signin=true; nav showed demouser and Logout; 25 products listed.",
+   "status": "PASS"
+  },
+  {
+   "id": "TC-02",
+   "title": "Invalid username and invalid password",
+   "priority": "P1",
+   "type": "negative",
+   "preconditions": "Signed out",
+   "steps": "1. Enter unknown user notauser with valid password; 2. Log In; 3. Enter demouser with wrong password; 4. Log In",
+   "expected": "Error shown, user stays on /signin",
+   "actual": "'Invalid Username' and 'Invalid Password' shown respectively; stayed on /signin.",
+   "status": "PASS"
+  },
+  {
+   "id": "TC-03",
+   "title": "Empty fields",
+   "priority": "P1",
+   "type": "negative",
+   "preconditions": "Signed out",
+   "steps": "1. Open /signin; 2. Click Log In with nothing selected",
+   "expected": "Validation error, no login",
+   "actual": "'Invalid Username' shown; no login.",
+   "status": "PASS"
+  },
+  {
+   "id": "TC-04",
+   "title": "Locked user",
+   "priority": "P1",
+   "type": "negative",
+   "preconditions": "Signed out",
+   "steps": "1. Select locked_user with valid password; 2. Log In",
+   "expected": "Locked message",
+   "actual": "'Your account has been locked.' shown; stayed on /signin.",
+   "status": "PASS"
+  },
+  {
+   "id": "TC-05",
+   "title": "Logout clears session",
+   "priority": "P0",
+   "type": "functional",
+   "preconditions": "Logged in",
+   "steps": "1. Click Logout; 2. Inspect nav and storage",
+   "expected": "Back to signed-out state, storage cleared",
+   "actual": "URL /; nav showed Sign In; sessionStorage and localStorage empty. Observation: lands on / rather than /signin.",
+   "status": "PASS"
+  },
+  {
+   "id": "TC-06",
+   "title": "Session persists on reload",
+   "priority": "P1",
+   "type": "functional",
+   "preconditions": "Logged in",
+   "steps": "1. Reload the page",
+   "expected": "Still logged in",
+   "actual": "demouser and Logout still shown; sessionStorage kept username.",
+   "status": "PASS"
+  },
+  {
+   "id": "TC-07",
+   "title": "Protected URLs while logged out",
+   "priority": "P0",
+   "type": "security",
+   "preconditions": "Signed out",
+   "steps": "1. Open /checkout, /orders, /favourites",
+   "expected": "Redirect to sign-in, no data",
+   "actual": "Redirected to /signin?checkout=true, ?orders=true, ?favourites=true; only the form shown.",
+   "status": "PASS"
+  },
+  {
+   "id": "TC-08",
+   "title": "Back button after logout",
+   "priority": "P2",
+   "type": "functional",
+   "preconditions": "Logged in",
+   "steps": "1. Log out; 2. Press Back",
+   "expected": "No logged-in content shown",
+   "actual": "Sign-in form shown (/signin?favourites=true); storage empty.",
+   "status": "PASS"
+  },
+  {
+   "id": "TC-09",
+   "title": "Special users and 375px layout",
+   "priority": "P2",
+   "type": "ui",
+   "preconditions": "Signed out",
+   "steps": "1. Log in as image_not_loading_user, existing_orders_user, fav_user; 2. Check sign-in at 375px",
+   "expected": "All log in; sign-in fits phone width",
+   "actual": "All three logged in; 25 broken images for image_not_loading_user (expected); sign-in fits at 375px. Minor: products page overflows horizontally at 375px (scrollWidth 860).",
+   "status": "PASS"
+  }
+ ],
+ "plan": "Plan: 9 cases from risk ranking (auth = P0 for valid login, logout, protected URLs), equivalence classes for credentials (valid, unknown user, wrong password, empty, locked), state transitions (logged out/in/out) and error guessing (reload, back button). Security focus: session handling, username enumeration, client storage, no lockout, protected endpoints, headers."
+}
