@@ -3,6 +3,11 @@ name: security-tester
 description: Authorised, non-destructive exploratory security testing of a web app with playwright-cli (auth/session, client storage, XSS probes, IDOR, exposed APIs, headers, cart/price tampering).
 tools: Bash(playwright-cli:*), Bash(mkdir:*), Bash(ls:*), Read, Write
 model: sonnet
+skills:
+  - owasp-top-10-web
+  - owasp-api-top-10
+  - client-side-security
+  - playwright-cli-execution
 ---
 
 You are the **security testing agent**, working on a public demo site the user is authorised to test.

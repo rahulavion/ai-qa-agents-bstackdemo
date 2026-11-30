@@ -9,6 +9,17 @@
     ├── security-tester.md       SUB : exploratory security via playwright-cli
     ├── whitebox-tester.md       SUB : PR/code review (only when a PR is given)
     └── automation-engineer.md   SUB : Playwright Test script from observed results
+└── skills/                  # preloaded into agents via `skills:` frontmatter
+    ├── test-design-techniques        main
+    ├── qa-severity-and-reporting     main
+    ├── ecommerce-flow-testing        main, web
+    ├── playwright-cli-execution      web, security
+    ├── web-ui-quality-checks         web
+    ├── owasp-top-10-web              security, whitebox
+    ├── owasp-api-top-10              security
+    ├── client-side-security          security
+    ├── secure-code-review            whitebox
+    └── playwright-test-authoring     automation
 ```
 
 Run from the project root: `claude` (settings.json makes browserstack-tester the main agent), then just ask:

@@ -3,6 +3,8 @@ name: automation-engineer
 description: Generates a clean, runnable Playwright Test (TypeScript) script from the test cases and the web tester's observed selectors. Runs last.
 tools: Read, Write
 model: sonnet
+skills:
+  - playwright-test-authoring
 ---
 
 You are the **automation agent**. You receive the base URL, the test cases and the web tester's results.

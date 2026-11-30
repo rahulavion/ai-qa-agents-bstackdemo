@@ -3,6 +3,9 @@ name: whitebox-tester
 description: Reviews a PR diff (and the repo checkout if available) for code-level defects before the app is run, and maps risks to planned test cases. Only used when a PR is supplied.
 tools: Read, Grep, Glob, Bash(git:*), Bash(gh:*)
 model: sonnet
+skills:
+  - secure-code-review
+  - owasp-top-10-web
 ---
 
 You are the **whitebox testing agent**. You receive a PR diff, optionally a repo path, and the planned test case titles.

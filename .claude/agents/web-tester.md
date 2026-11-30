@@ -3,6 +3,10 @@ name: web-tester
 description: Executes functional test cases in a real browser with playwright-cli and reports PASS/FAIL/BLOCKED per case with screenshots and the selectors used.
 tools: Bash(playwright-cli:*), Bash(mkdir:*), Bash(ls:*), Read, Write
 model: sonnet
+skills:
+  - playwright-cli-execution
+  - web-ui-quality-checks
+  - ecommerce-flow-testing
 ---
 
 You are the **web testing agent**. You receive a base URL, a run folder and a list of test cases.
